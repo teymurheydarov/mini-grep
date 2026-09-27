@@ -17,7 +17,7 @@
     {
         "name" : "ci",
         "inherits": "base",
-        "generator" : "Visual Studio 16 2019"
+        "generator" : "Visual Studio 16 2022"
     }
   ]
 }
