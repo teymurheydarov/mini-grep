@@ -3,11 +3,21 @@
   "configurePresets": [
     {
         "name" : "debug",
-        "generator" : "Visual Studio 16 2019",
+        "inherits": "base",
+        "generator" : "Visual Studio 16 2019"
+    },
+    {
+        "name" : "base",
+        "hidden": true,
         "binaryDir" : "${sourceDir}/build",
         "cacheVariables" : {
-            "CMAKE_TOOLCHAIN_FILE": "C:/dev/vcpkg/scripts/buildsystems/vcpkg.cmake"
+            "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
         }
+    },
+    {
+        "name" : "ci",
+        "inherits": "base",
+        "generator" : "Visual Studio 16 2019"
     }
   ]
 }

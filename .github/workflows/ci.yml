@@ -1,0 +1,17 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      VCPKG_ROOT: C:\vcpkg
+    defaults:
+      run:
+        working-directory: mini-grep
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake --preset ci
+      - run: cmake --build build
+      - run: ctest --output-on-failure --test-dir build -C Debug
