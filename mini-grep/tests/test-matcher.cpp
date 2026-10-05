@@ -2,24 +2,44 @@
 #include <catch2/catch_test_macros.hpp>
 #include "../src/minigrep.h"
 
-TEST(MatcherTest, NormalMatch) {
-    std::string line = "this is a pattern in the line";
-    REQUIRE(minigrep::contains(line, "pattern"));
+TEST_CASE("normal match")
+{
+    REQUIRE(minigrep::contains("this is a pattern in the line", "pattern"));
 }
-//now in catch2
 
-
-TEST(MatcherTest, NoMatch) {
-    std::string line = "this line does not contain the pattern";
-    REQUIRE_FALSE(minigrep::contains(line, "pattern"));
+TEST_CASE("noMatch")
+{
+    REQUIRE_FALSE(minigrep::contains("this line does not contain the", "pattern"));
 }
+
 //match at start
-TEST(MatcherTest, MatchAtStart){
-    std::string line = "pattern is at the start of this line";
-    REQUIRE(minigrep::contains(line, "pattern"));
+
+TEST_CASE("match at start")
+{
+    REQUIRE(minigrep::contains("pattern is at the start of this line", "pattern"));
 }
 //match at end
-TEST(MatcherTest, MatchAtEnd){
-    std::string line = "at the end of this line is pattern";
-    REQUIRE(minigrep::contains(line, "pattern"));
+TEST_CASE("match at end")
+{
+    REQUIRE(minigrep::contains("at the end of this line is pattern", "pattern"));
+}
+//empty pattern, non empty line
+TEST_CASE("empty pattern, non empty line")
+{
+    REQUIRE_FALSE(minigrep::contains("this line has content", ""));
+}
+//both empty
+TEST_CASE("both empty")
+{
+    REQUIRE_FALSE(minigrep::contains("", ""));
+}
+//empty line, non empty pattern
+TEST_CASE("empty line, non empty pattern")
+{
+    REQUIRE_FALSE(minigrep::contains("", "pattern"));
+}
+//pattern longer than line
+TEST_CASE("pattern longer than line")
+{
+    REQUIRE_FALSE(minigrep::contains("short", "this pattern is longer than the line"));
 }
