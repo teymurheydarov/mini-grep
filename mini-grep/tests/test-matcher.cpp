@@ -43,3 +43,28 @@ TEST_CASE("pattern longer than line")
 {
     REQUIRE_FALSE(minigrep::contains("short", "this pattern is longer than the line"));
 }
+//ASCII-only case-insensitive match
+TEST_CASE("ASCII-only case-insensitive match")
+{
+    REQUIRE(minigrep::contains("This line has Pattern", "pattern", true));
+}
+//Mixed case does not match by default
+TEST_CASE("mixed case does not match by default")
+{
+    REQUIRE_FALSE(minigrep::contains("This line has Pattern", "pattern"));
+}
+//Different words do not match when case-insensitive mode is enabled
+TEST_CASE("Different words do not match when case-insensitive mode is enabled.")
+{
+	REQUIRE_FALSE(minigrep::contains("This line has Pattern", "other", true));
+}
+//An empty pattern does not match when case-insensitive mode is enabled
+TEST_CASE("An empty pattern does not match when case-insensitive mode is enabled.")
+{
+	REQUIRE_FALSE(minigrep::contains("This line has Pattern", "", true));
+}
+//An uppercase pattern matches lowercase text—the reverse of your existing test.
+TEST_CASE("uppercase pattern matches lowercase text")
+{
+    REQUIRE(minigrep::contains("this line has pattern", "PATTERN", true));
+}
