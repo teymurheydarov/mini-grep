@@ -68,3 +68,30 @@ TEST_CASE("uppercase pattern matches lowercase text")
 {
     REQUIRE(minigrep::contains("this line has pattern", "PATTERN", true));
 }
+// A unit test for identifyMatchingLinesInFile
+TEST_CASE("identifyMatchingLinesInFile returns correct matching lines")
+{
+    std::string test_file = "..\\filedata\\textFile.txt";
+    std::string pattern = "cat";
+    auto output = minigrep::identifyMatchingLinesInFile(test_file, pattern);
+
+    REQUIRE(output.success);
+    REQUIRE(output.matches.size() == 2);
+    REQUIRE(output.matches[0].line == "a cat");
+    REQUIRE(output.matches[0].line_number == 1);
+    REQUIRE(output.matches[1].line == "another cat");
+    REQUIRE(output.matches[1].line_number == 3);
+}
+
+TEST_CASE("file search distinguishes no matches from an open error")
+{
+    const auto no_matches =
+        minigrep::identifyMatchingLinesInFile("..\\filedata\\textFile.txt", "absent");
+    REQUIRE(no_matches.success);
+    REQUIRE(no_matches.matches.empty());
+
+    const auto missing =
+        minigrep::identifyMatchingLinesInFile("..\\filedata\\missing-test-file.txt", "cat");
+    REQUIRE_FALSE(missing.success);
+    REQUIRE(missing.matches.empty());
+}
