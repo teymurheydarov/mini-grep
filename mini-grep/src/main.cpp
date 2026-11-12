@@ -14,7 +14,7 @@ int main()
     }
     for (const auto& match : output.matches)
     {
-        std::cout << match.line_number << ": " << match.line << "\n";
+        std::cout << file_path << ":" << match.line_number << ":" << match.line << "\n";
     }
     return 0;
 }
