@@ -76,7 +76,7 @@ TEST_CASE("identifyMatchingLinesInFile returns correct matching lines")
     std::string pattern = "cat";
     auto output = minigrep::identifyMatchingLinesInFile(test_file, pattern);
 
-    REQUIRE(output.success);
+    REQUIRE(output.status == minigrep::SearchStatus::Success);
     REQUIRE(output.matches.size() == 2);
     REQUIRE(output.matches[0].line == "a cat");
     REQUIRE(output.matches[0].line_number == 1);
@@ -88,23 +88,23 @@ TEST_CASE("file search distinguishes no matches from an open error")
 {
     const auto no_matches =
         minigrep::identifyMatchingLinesInFile("..\\filedata\\textFile.txt", "absent");
-    REQUIRE(no_matches.success);
+    REQUIRE(no_matches.status == minigrep::SearchStatus::Success);
     REQUIRE(no_matches.matches.empty());
 
     const auto missing =
         minigrep::identifyMatchingLinesInFile("..\\filedata\\missing-test-file.txt", "cat");
-    REQUIRE_FALSE(missing.success);
+    REQUIRE(missing.status == minigrep::SearchStatus::FileError);
     REQUIRE(missing.matches.empty());
 }
 TEST_CASE("Binary file handling")
 {
-    //Check that the fixture opens successfully
+    // Check that the fixture opens successfully
     std::ifstream fixture("..\\filedata\\binaryFile.bin", std::ios::binary);
     REQUIRE(fixture.is_open());
     fixture.close();
-    //We treat a file containing a NUL byte as a binary file and do not attempt to match lines
+    // We treat a file containing a NUL byte as a binary file and do not attempt to match lines
     const auto binary_file =
         minigrep::identifyMatchingLinesInFile("..\\filedata\\binaryFile.bin", "cat");
-    REQUIRE_FALSE(binary_file.success);
+    REQUIRE(binary_file.status == minigrep::SearchStatus::BinaryFile);
     REQUIRE(binary_file.matches.empty());
 }

@@ -1,7 +1,6 @@
 #pragma once
 #include <cstddef>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -39,11 +38,47 @@ struct matchingLineWithNumber
     std::size_t line_number;
 };
 
+enum class SearchStatus
+{
+    Success,
+    FileError,
+    BinaryFile
+};
+
 struct SearchResult
 {
     std::vector<matchingLineWithNumber> matches;
-    bool success;
+    SearchStatus status;
 };
+
+enum class ScanResult
+{
+    FileError,
+    NoNULBytes,
+    FoundNULBytes
+};
+
+inline ScanResult scanForNULBytesInFile(const std::string &file_path)
+{
+    std::ifstream file(file_path, std::ios::binary);
+    if (!file.is_open())
+    {
+        return ScanResult::FileError;
+    }
+    char c;
+    while (file.get(c))
+    {
+        if (c == '\0')
+        {
+            return ScanResult::FoundNULBytes;
+        }
+    }
+    if (file.bad() || !file.eof())
+    {
+        return ScanResult::FileError;
+    }
+    return ScanResult::NoNULBytes;
+}
 
 inline SearchResult identifyMatchingLinesInFile(const std::string &file_path,
                                                 std::string_view pattern,
@@ -55,7 +90,16 @@ inline SearchResult identifyMatchingLinesInFile(const std::string &file_path,
     std::ifstream file(file_path);
     if (!file.is_open())
     {
-        return {{}, false};
+        return {{}, SearchStatus::FileError};
+    }
+    ScanResult scan_result = scanForNULBytesInFile(file_path);
+    if (scan_result == ScanResult::FileError)
+    {
+        return {{}, SearchStatus::FileError};
+    }
+    if (scan_result == ScanResult::FoundNULBytes)
+    {
+        return {{}, SearchStatus::BinaryFile};
     }
     std::string line;
     std::size_t line_number = 0;
@@ -69,11 +113,9 @@ inline SearchResult identifyMatchingLinesInFile(const std::string &file_path,
     }
     if (file.bad() || !file.eof())
     {
-        return {{}, false};
+        return {{}, SearchStatus::FileError};
     }
-    return {matching_lines, true};
+    return {matching_lines, SearchStatus::Success};
 }
-
-
 
 } // namespace minigrep
