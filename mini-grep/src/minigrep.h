@@ -74,4 +74,6 @@ inline SearchResult identifyMatchingLinesInFile(const std::string &file_path,
     return {matching_lines, true};
 }
 
+
+
 } // namespace minigrep

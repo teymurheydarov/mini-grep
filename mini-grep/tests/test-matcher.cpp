@@ -1,6 +1,7 @@
 // Test on normal match
 #include "../src/minigrep.h"
 #include <catch2/catch_test_macros.hpp>
+#include <fstream>
 
 TEST_CASE("normal match")
 {
@@ -94,4 +95,16 @@ TEST_CASE("file search distinguishes no matches from an open error")
         minigrep::identifyMatchingLinesInFile("..\\filedata\\missing-test-file.txt", "cat");
     REQUIRE_FALSE(missing.success);
     REQUIRE(missing.matches.empty());
+}
+TEST_CASE("Binary file handling")
+{
+    //Check that the fixture opens successfully
+    std::ifstream fixture("..\\filedata\\binaryFile.bin", std::ios::binary);
+    REQUIRE(fixture.is_open());
+    fixture.close();
+    //We treat a file containing a NUL byte as a binary file and do not attempt to match lines
+    const auto binary_file =
+        minigrep::identifyMatchingLinesInFile("..\\filedata\\binaryFile.bin", "cat");
+    REQUIRE_FALSE(binary_file.success);
+    REQUIRE(binary_file.matches.empty());
 }
