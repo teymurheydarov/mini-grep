@@ -16,7 +16,7 @@ endif()
 target_link_libraries(mini-grep PRIVATE warnings)
 
 find_package(Catch2 3 CONFIG REQUIRED)
-add_executable(mini-grep-tests tests/test-smoke.cpp tests/test-matcher.cpp)
+add_executable(mini-grep-tests tests/test-smoke.cpp tests/test-matcher.cpp tests/test-cli.cpp)
 target_link_libraries(mini-grep-tests PRIVATE Catch2::Catch2WithMain warnings)
 
 enable_testing()
