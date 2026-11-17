@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include "../src/cli.h"
 TEST_CASE("Simplest valid input: pattern and path, no flag", "[cli]") {
     std::vector<std::string> args = {"cat", "some-file.txt"};
     auto output = minigrep::userInputParser(args);//the output is an array of strings of parameter
