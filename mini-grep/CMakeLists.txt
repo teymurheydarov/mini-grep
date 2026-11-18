@@ -20,5 +20,19 @@ add_executable(mini-grep-tests tests/test-smoke.cpp tests/test-matcher.cpp tests
 target_link_libraries(mini-grep-tests PRIVATE Catch2::Catch2WithMain warnings)
 
 enable_testing()
+add_test(
+    NAME cli_line_numbers
+    COMMAND mini-grep -n cat "${CMAKE_CURRENT_SOURCE_DIR}/filedata/textFile.txt"
+)
+set_tests_properties(cli_line_numbers PROPERTIES
+    PASS_REGULAR_EXPRESSION ":[0-9]+:"
+)
+add_test(
+    NAME cli_case_insensitive
+    COMMAND mini-grep -i CAT "${CMAKE_CURRENT_SOURCE_DIR}/filedata/textFile.txt"
+)
+set_tests_properties(cli_case_insensitive PROPERTIES
+    PASS_REGULAR_EXPRESSION "a cat"
+)
 include(Catch)
 catch_discover_tests(mini-grep-tests)
