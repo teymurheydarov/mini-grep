@@ -24,15 +24,33 @@ add_test(
     NAME cli_line_numbers
     COMMAND mini-grep -n cat "${CMAKE_CURRENT_SOURCE_DIR}/filedata/textFile.txt"
 )
-set_tests_properties(cli_line_numbers PROPERTIES
-    PASS_REGULAR_EXPRESSION ":[0-9]+:"
+add_test(
+    NAME cli_no_line_number
+    COMMAND "${CMAKE_COMMAND}" "-DMINI_GREP_EXECUTABLE=$<TARGET_FILE:mini-grep>"
+            "-DTEST_FILE=${CMAKE_CURRENT_SOURCE_DIR}/filedata/textFile.txt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test-cli-no-line-number.cmake"
 )
 add_test(
-    NAME cli_case_insensitive
-    COMMAND mini-grep -i CAT "${CMAKE_CURRENT_SOURCE_DIR}/filedata/textFile.txt"
+    NAME call_without_path
+    COMMAND "${CMAKE_COMMAND}" "-DMINI_GREP_EXECUTABLE=$<TARGET_FILE:mini-grep>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test-cli-missing-path.cmake"
 )
-set_tests_properties(cli_case_insensitive PROPERTIES
-    PASS_REGULAR_EXPRESSION "a cat"
+add_test(
+    NAME call_recursive
+    COMMAND "${CMAKE_COMMAND}" "-DMINI_GREP_EXECUTABLE=$<TARGET_FILE:mini-grep>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test-cli-recursive-directory.cmake"
+)
+add_test(
+    NAME cli_line_insensitive
+    COMMAND "${CMAKE_COMMAND}" "-DMINI_GREP_EXECUTABLE=$<TARGET_FILE:mini-grep>"
+            "-DTEST_FILE=${CMAKE_CURRENT_SOURCE_DIR}/filedata/textFile.txt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test-cli-line-insensitive.cmake"
+)
+add_test(
+    NAME cli_line_number
+    COMMAND "${CMAKE_COMMAND}" "-DMINI_GREP_EXECUTABLE=$<TARGET_FILE:mini-grep>"
+            "-DTEST_FILE=${CMAKE_CURRENT_SOURCE_DIR}/filedata/textFile.txt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test-cli-line-number.cmake"
 )
 include(Catch)
 catch_discover_tests(mini-grep-tests)
