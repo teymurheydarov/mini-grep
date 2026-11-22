@@ -84,3 +84,14 @@ TEST_CASE("Unknown flags before double dash are rejected", "[cli]") {
     REQUIRE_THROWS_AS(minigrep::userInputParser({"-x", "--", "cat", "file.txt"}), std::invalid_argument);
     REQUIRE_THROWS_AS(minigrep::userInputParser({"--", "cat"}), std::invalid_argument);
 }
+
+TEST_CASE("Flag after pattern is treated as path", "[cli]")
+{
+    std::vector<std::string> args = {"cat", "-i"};
+    auto output = minigrep::userInputParser(args);
+    REQUIRE(output.pattern == args[0]);
+    REQUIRE(output.path == args[1]);
+    REQUIRE(output.case_insensitive == false);
+    REQUIRE(output.show_line_numbers == false);
+    REQUIRE(output.search_directories_recursively == false);
+}
