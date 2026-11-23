@@ -1,6 +1,6 @@
+#include "cli.h"
 #include "minigrep.h"
 #include <iostream>
-#include "cli.h"
 
 int main(int argc, char *argv[])
 {
@@ -16,7 +16,7 @@ int main(int argc, char *argv[])
         std::cerr << "Error: " << e.what() << "\n";
         return 1;
     }
-    if(input.search_directories_recursively)
+    if (input.search_directories_recursively)
     {
         std::cerr << "Recursive directory search is not supported yet\n";
         return 2;

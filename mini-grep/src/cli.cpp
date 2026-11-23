@@ -1,11 +1,11 @@
+#include <stdexcept>
 #include <string>
 #include <vector>
-#include <stdexcept>
 
 #include "cli.h"
 
 namespace minigrep
-{ 
+{
 
 UserInput userInputParser(const std::vector<std::string> &args)
 {
@@ -58,4 +58,4 @@ UserInput userInputParser(const std::vector<std::string> &args)
     return input;
 }
 
-} // namespace minigrep 
+} // namespace minigrep
