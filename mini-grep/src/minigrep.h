@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <filesystem>
 
 namespace minigrep
 {
@@ -37,6 +38,7 @@ struct matchingLineWithNumber
 {
     std::string line;
     std::size_t line_number;
+    std::string file_path;
 };
 
 enum class SearchStatus
@@ -111,7 +113,7 @@ inline SearchResult identifyMatchingLinesInFile(const std::string &file_path,
         line_number++;
         if (contains(line, pattern, case_insensitive))
         {
-            matching_lines.push_back({line, line_number});
+            matching_lines.push_back({line, line_number, file_path});
         }
     }
     if (file.bad() || !file.eof())
@@ -119,6 +121,49 @@ inline SearchResult identifyMatchingLinesInFile(const std::string &file_path,
         return {{}, SearchStatus::FileError};
     }
     return {matching_lines, SearchStatus::Success};
+}
+// Recursive directory search for matching lines in regular files.
+inline SearchResult identifyMatchingLinesInDirectory(
+    const std::filesystem::path &directory,
+    std::string_view pattern,
+    bool case_insensitive = false)
+{
+    std::vector<matchingLineWithNumber> matching_lines;
+    SearchStatus status = SearchStatus::Success;
+
+    try
+    {
+        for (const auto &entry : std::filesystem::recursive_directory_iterator(directory))
+        {
+            if (!entry.is_regular_file())
+            {
+                continue;
+            }
+
+            SearchResult result =
+                identifyMatchingLinesInFile(entry.path().string(), pattern, case_insensitive);
+
+            if (result.status == SearchStatus::FileError)
+            {
+                status = SearchStatus::FileError;
+                continue;
+            }
+
+            // Binary files are skipped because they are not text-search candidates.
+            if (result.status == SearchStatus::BinaryFile)
+            {
+                continue;
+            }
+
+            matching_lines.insert(matching_lines.end(), result.matches.begin(), result.matches.end());
+        }
+    }
+    catch (const std::filesystem::filesystem_error &)
+    {
+        status = SearchStatus::FileError;
+    }
+
+    return {matching_lines, status};
 }
 
 } // namespace minigrep
