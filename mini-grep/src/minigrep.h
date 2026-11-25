@@ -38,7 +38,6 @@ struct matchingLineWithNumber
 {
     std::string line;
     std::size_t line_number;
-    std::string file_path;
 };
 
 enum class SearchStatus
@@ -51,6 +50,18 @@ enum class SearchStatus
 struct SearchResult
 {
     std::vector<matchingLineWithNumber> matches;
+    SearchStatus status;
+};
+
+struct matchingFileLine
+{
+    std::filesystem::path file_path;
+    matchingLineWithNumber match;
+};
+
+struct DirectorySearchResult
+{
+    std::vector<matchingFileLine> matches;
     SearchStatus status;
 };
 
@@ -113,7 +124,7 @@ inline SearchResult identifyMatchingLinesInFile(const std::string &file_path,
         line_number++;
         if (contains(line, pattern, case_insensitive))
         {
-            matching_lines.push_back({line, line_number, file_path});
+            matching_lines.push_back({line, line_number});
         }
     }
     if (file.bad() || !file.eof())
@@ -122,13 +133,13 @@ inline SearchResult identifyMatchingLinesInFile(const std::string &file_path,
     }
     return {matching_lines, SearchStatus::Success};
 }
-// Recursive directory search for matching lines in regular files.
-inline SearchResult identifyMatchingLinesInDirectory(
+// Recursive directory search for matching lines in regular text files.
+inline DirectorySearchResult identifyMatchingLinesInDirectory(
     const std::filesystem::path &directory,
     std::string_view pattern,
     bool case_insensitive = false)
 {
-    std::vector<matchingLineWithNumber> matching_lines;
+    std::vector<matchingFileLine> matching_lines;
     SearchStatus status = SearchStatus::Success;
 
     try
@@ -149,13 +160,15 @@ inline SearchResult identifyMatchingLinesInDirectory(
                 continue;
             }
 
-            // Binary files are skipped because they are not text-search candidates.
             if (result.status == SearchStatus::BinaryFile)
             {
                 continue;
             }
 
-            matching_lines.insert(matching_lines.end(), result.matches.begin(), result.matches.end());
+            for (const matchingLineWithNumber &match : result.matches)
+            {
+                matching_lines.push_back({entry.path(), match});
+            }
         }
     }
     catch (const std::filesystem::filesystem_error &)

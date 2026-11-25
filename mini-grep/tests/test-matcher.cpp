@@ -1,6 +1,7 @@
 // Test on normal match
 #include "../src/minigrep.h"
 #include <catch2/catch_test_macros.hpp>
+#include <filesystem>
 #include <fstream>
 
 TEST_CASE("normal match")
@@ -96,6 +97,57 @@ TEST_CASE("file search distinguishes no matches from an open error")
     REQUIRE(missing.status == minigrep::SearchStatus::FileError);
     REQUIRE(missing.matches.empty());
 }
+TEST_CASE("recursive directory search finds nested matches")
+{
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "mgp_recursive_search_test";
+    const fs::path nested = root / "nested";
+    fs::remove_all(root);
+    fs::create_directories(nested);
+
+    {
+        std::ofstream top_file(root / "top.txt");
+        top_file << "first cat\nno match\n";
+    }
+    {
+        std::ofstream nested_file(nested / "nested.txt");
+        nested_file << "another cat\n";
+    }
+
+    const auto output = minigrep::identifyMatchingLinesInDirectory(root, "cat");
+
+    REQUIRE(output.status == minigrep::SearchStatus::Success);
+    REQUIRE(output.matches.size() == 2);
+
+    bool found_top = false;
+    bool found_nested = false;
+    for (const auto &result : output.matches)
+    {
+        if (result.file_path == root / "top.txt")
+        {
+            found_top = result.match.line == "first cat";
+            REQUIRE(result.match.line_number == 1);
+        }
+        if (result.file_path == nested / "nested.txt")
+        {
+            found_nested = result.match.line == "another cat";
+            REQUIRE(result.match.line_number == 1);
+        }
+    }
+
+    REQUIRE(found_top);
+    REQUIRE(found_nested);
+    fs::remove_all(root);
+}
+
+TEST_CASE("missing directory search is a file error")
+{
+    const auto output = minigrep::identifyMatchingLinesInDirectory(
+        "..\\filedata\\missing-directory", "cat");
+    REQUIRE(output.status == minigrep::SearchStatus::FileError);
+    REQUIRE(output.matches.empty());
+}
+
 TEST_CASE("Binary file handling")
 {
     // Check that the fixture opens successfully

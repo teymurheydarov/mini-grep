@@ -16,12 +16,28 @@ int main(int argc, char *argv[])
         std::cerr << "Error: " << e.what() << "\n";
         return 1;
     }
+    std::string file_path = input.path;
     if (input.search_directories_recursively)
     {
-        std::cerr << "Recursive directory search is not supported yet\n";
-        return 2;
+        const auto output = minigrep::identifyMatchingLinesInDirectory(
+            file_path, input.pattern, input.case_insensitive);
+        if (output.status == minigrep::SearchStatus::FileError)
+        {
+            std::cerr << "Failed to traverse or read directory: " << file_path << "\n";
+            return 1;
+        }
+
+        for (const auto &result : output.matches)
+        {
+            const std::string matched_file = result.file_path.string();
+            if (input.show_line_numbers)
+                std::cout << matched_file << ":" << result.match.line_number << ":"
+                          << result.match.line << "\n";
+            else
+                std::cout << matched_file << ":" << result.match.line << "\n";
+        }
+        return 0;
     }
-    std::string file_path = input.path;
     std::string pattern = input.pattern;
     auto output = minigrep::identifyMatchingLinesInFile(file_path, pattern, input.case_insensitive);
     if (output.status == minigrep::SearchStatus::FileError)
