@@ -52,5 +52,12 @@ add_test(
             "-DTEST_FILE=${CMAKE_CURRENT_SOURCE_DIR}/filedata/textFile.txt"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test-cli-line-number.cmake"
 )
+add_test(
+    NAME cli_recursive_directory
+    COMMAND "${CMAKE_COMMAND}" "-DMINI_GREP_EXECUTABLE=$<TARGET_FILE:mini-grep>"
+            "-DTEST_DIRECTORY=${CMAKE_CURRENT_SOURCE_DIR}/filedata"
+            "-DTEST_TEXT_FILE=${CMAKE_CURRENT_SOURCE_DIR}/filedata/textFile.txt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test-cli-recursive-directory-success.cmake"
+)
 include(Catch)
 catch_discover_tests(mini-grep-tests)
