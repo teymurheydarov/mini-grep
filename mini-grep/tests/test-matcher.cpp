@@ -160,3 +160,61 @@ TEST_CASE("Binary file handling")
     REQUIRE(binary_file.status == minigrep::SearchStatus::BinaryFile);
     REQUIRE(binary_file.matches.empty());
 }
+
+TEST_CASE("Include pattern filter")
+{
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "mgp_include_filter_test";
+
+    fs::remove_all(root);
+    fs::create_directories(root);
+
+    {
+        std::ofstream text_file(root / "included.txt");
+        text_file << "a cat\n";
+    }
+    {
+        std::ofstream ignored_file(root / "ignored.bin");
+        ignored_file << "another cat\n";
+    }
+
+    const auto output =
+        minigrep::identifyMatchingLinesInDirectory(root, "cat", false, "*.txt");
+
+    REQUIRE(output.status == minigrep::SearchStatus::Success);
+    REQUIRE(output.matches.size() == 1);
+    REQUIRE(output.matches[0].file_path == root / "included.txt");
+    REQUIRE(output.matches[0].match.line == "a cat");
+    REQUIRE(output.matches[0].match.line_number == 1);
+
+    fs::remove_all(root);
+}
+
+TEST_CASE("Exclude pattern filter")
+{
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "mgp_exclude_filter_test";
+
+    fs::remove_all(root);
+    fs::create_directories(root);
+
+    {
+        std::ofstream included_file(root / "included.txt");
+        included_file << "a cat\n";
+    }
+    {
+        std::ofstream excluded_file(root / "excluded.bin");
+        excluded_file << "another cat\n";
+    }
+
+    const auto output =
+        minigrep::identifyMatchingLinesInDirectory(root, "cat", false, "", "*.bin");
+
+    REQUIRE(output.status == minigrep::SearchStatus::Success);
+    REQUIRE(output.matches.size() == 1);
+    REQUIRE(output.matches[0].file_path == root / "included.txt");
+    REQUIRE(output.matches[0].match.line == "a cat");
+    REQUIRE(output.matches[0].match.line_number == 1);
+
+    fs::remove_all(root);
+}

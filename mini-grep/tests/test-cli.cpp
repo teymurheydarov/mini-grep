@@ -107,3 +107,44 @@ TEST_CASE("Flag after pattern is treated as path", "[cli]")
     REQUIRE(output.show_line_numbers == false);
     REQUIRE(output.search_directories_recursively == false);
 }
+
+TEST_CASE("Parsing flag --include", "[cli]")
+{
+    REQUIRE_THROWS_AS(minigrep::userInputParser({"--include"}),
+                      std::invalid_argument);
+    std::vector<std::string> args = {"--include", "*.txt", "-r", "cat", "file.txt"};
+    auto output = minigrep::userInputParser(args);
+    REQUIRE(output.include_pattern == "*.txt");
+    REQUIRE(output.pattern == "cat");
+    REQUIRE(output.path == "file.txt");
+    REQUIRE(output.search_directories_recursively);
+}
+
+TEST_CASE("Parsing --include without -r", "[cli]")
+{
+    REQUIRE_THROWS_AS(
+        minigrep::userInputParser({"--include", "*.txt", "cat", "file.txt"}),
+        std::invalid_argument);
+}
+
+TEST_CASE("Parsing flag --exclude", "[cli]")
+{
+    REQUIRE_THROWS_AS(minigrep::userInputParser({"--exclude"}),
+                      std::invalid_argument);
+
+    std::vector<std::string> args =
+        {"--exclude", "*.bin", "-r", "cat", "file.txt"};
+    auto output = minigrep::userInputParser(args);
+
+    REQUIRE(output.exclude_pattern == "*.bin");
+    REQUIRE(output.pattern == "cat");
+    REQUIRE(output.path == "file.txt");
+    REQUIRE(output.search_directories_recursively);
+}
+
+TEST_CASE("Parsing --exclude without -r", "[cli]")
+{
+    REQUIRE_THROWS_AS(
+        minigrep::userInputParser({"--exclude", "*.bin", "cat", "file.txt"}),
+        std::invalid_argument);
+}

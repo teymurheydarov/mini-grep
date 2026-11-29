@@ -137,7 +137,9 @@ inline SearchResult identifyMatchingLinesInFile(const std::string &file_path,
 inline DirectorySearchResult identifyMatchingLinesInDirectory(
     const std::filesystem::path &directory,
     std::string_view pattern,
-    bool case_insensitive = false)
+    bool case_insensitive = false,
+    std::string_view include_pattern = "",
+    std::string_view exclude_pattern = "")
 {
     std::vector<matchingFileLine> matching_lines;
     SearchStatus status = SearchStatus::Success;
@@ -149,6 +151,42 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
             if (!entry.is_regular_file())
             {
                 continue;
+            }
+
+            if (!include_pattern.empty())
+            {
+                const std::string file_name = entry.path().filename().string();
+                std::string suffix(include_pattern);
+
+                if (suffix.size() >= 1 && suffix.front() == '*')
+                {
+                    suffix.erase(0, 1);
+                }
+
+                if (suffix.empty() ||
+                    file_name.size() < suffix.size() ||
+                    file_name.compare(file_name.size() - suffix.size(), suffix.size(), suffix) != 0)
+                {
+                    continue;
+                }
+            }
+
+            if (!exclude_pattern.empty())
+            {
+                const std::string file_name = entry.path().filename().string();
+                std::string suffix(exclude_pattern);
+
+                if (suffix.size() >= 1 && suffix.front() == '*')
+                {
+                    suffix.erase(0, 1);
+                }
+
+                if (!suffix.empty() &&
+                    file_name.size() >= suffix.size() &&
+                    file_name.compare(file_name.size() - suffix.size(), suffix.size(), suffix) == 0)
+                {
+                    continue;
+                }
             }
 
             SearchResult result =

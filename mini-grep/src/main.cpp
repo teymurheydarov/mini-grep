@@ -20,7 +20,8 @@ int main(int argc, char *argv[])
     if (input.search_directories_recursively)
     {
         const auto output = minigrep::identifyMatchingLinesInDirectory(
-            file_path, input.pattern, input.case_insensitive);
+            file_path, input.pattern, input.case_insensitive,
+            input.include_pattern, input.exclude_pattern);
         if (output.status == minigrep::SearchStatus::FileError)
         {
             std::cerr << "Failed to traverse or read directory: " << file_path << "\n";
