@@ -148,3 +148,10 @@ TEST_CASE("Parsing --exclude without -r", "[cli]")
         minigrep::userInputParser({"--exclude", "*.bin", "cat", "file.txt"}),
         std::invalid_argument);
 }
+
+TEST_CASE("Empty pattern is handled safely", "[cli]")
+{
+    auto output = minigrep::userInputParser({"", "file.txt"});
+    REQUIRE(output.pattern.empty());
+    REQUIRE(output.path == "file.txt");
+}

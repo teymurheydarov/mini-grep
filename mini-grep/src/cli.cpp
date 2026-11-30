@@ -12,7 +12,7 @@ UserInput userInputParser(const std::vector<std::string> &args)
     UserInput input;
     std::size_t index = 0;
     // check if there are no arguments provided
-    if (args.size() == 0)
+    if (args.empty())
     {
         throw std::invalid_argument("No arguments provided");
     }
@@ -23,7 +23,7 @@ UserInput userInputParser(const std::vector<std::string> &args)
         {
             break;
         }
-        if (arg[0] == '-' && arg != "-i" && arg != "-n" && arg != "-r" &&
+        if (!arg.empty() && arg[0] == '-' && arg != "-i" && arg != "-n" && arg != "-r" &&
             arg != "--include" && arg != "--exclude")
         {
             throw std::invalid_argument("Unknown flag: " + arg);
