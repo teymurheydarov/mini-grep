@@ -110,8 +110,7 @@ TEST_CASE("Flag after pattern is treated as path", "[cli]")
 
 TEST_CASE("Parsing flag --include", "[cli]")
 {
-    REQUIRE_THROWS_AS(minigrep::userInputParser({"--include"}),
-                      std::invalid_argument);
+    REQUIRE_THROWS_AS(minigrep::userInputParser({"--include"}), std::invalid_argument);
     std::vector<std::string> args = {"--include", "*.txt", "-r", "cat", "file.txt"};
     auto output = minigrep::userInputParser(args);
     REQUIRE(output.include_pattern == "*.txt");
@@ -122,18 +121,15 @@ TEST_CASE("Parsing flag --include", "[cli]")
 
 TEST_CASE("Parsing --include without -r", "[cli]")
 {
-    REQUIRE_THROWS_AS(
-        minigrep::userInputParser({"--include", "*.txt", "cat", "file.txt"}),
-        std::invalid_argument);
+    REQUIRE_THROWS_AS(minigrep::userInputParser({"--include", "*.txt", "cat", "file.txt"}),
+                      std::invalid_argument);
 }
 
 TEST_CASE("Parsing flag --exclude", "[cli]")
 {
-    REQUIRE_THROWS_AS(minigrep::userInputParser({"--exclude"}),
-                      std::invalid_argument);
+    REQUIRE_THROWS_AS(minigrep::userInputParser({"--exclude"}), std::invalid_argument);
 
-    std::vector<std::string> args =
-        {"--exclude", "*.bin", "-r", "cat", "file.txt"};
+    std::vector<std::string> args = {"--exclude", "*.bin", "-r", "cat", "file.txt"};
     auto output = minigrep::userInputParser(args);
 
     REQUIRE(output.exclude_pattern == "*.bin");
@@ -144,9 +140,8 @@ TEST_CASE("Parsing flag --exclude", "[cli]")
 
 TEST_CASE("Parsing --exclude without -r", "[cli]")
 {
-    REQUIRE_THROWS_AS(
-        minigrep::userInputParser({"--exclude", "*.bin", "cat", "file.txt"}),
-        std::invalid_argument);
+    REQUIRE_THROWS_AS(minigrep::userInputParser({"--exclude", "*.bin", "cat", "file.txt"}),
+                      std::invalid_argument);
 }
 
 TEST_CASE("Empty pattern is handled safely", "[cli]")
