@@ -1,21 +1,15 @@
 #include "cli.h"
 #include "minigrep.h"
+#include <exception>
 #include <iostream>
 
-int main(int argc, char *argv[])
+namespace
+{
+int run(int argc, char *argv[])
 {
     std::cout << "mini-grep 0.0.1\n";
     std::vector<std::string> args(argv + 1, argv + argc);
-    minigrep::UserInput input;
-    try
-    {
-        input = minigrep::userInputParser(args);
-    }
-    catch (const std::invalid_argument &e)
-    {
-        std::cerr << "Error: " << e.what() << "\n";
-        return 1;
-    }
+    const auto input = minigrep::userInputParser(args);
     std::string file_path = input.path;
     if (input.search_directories_recursively)
     {
@@ -32,10 +26,14 @@ int main(int argc, char *argv[])
         {
             const std::string matched_file = result.file_path.string();
             if (input.show_line_numbers)
+            {
                 std::cout << matched_file << ":" << result.match.line_number << ":"
                           << result.match.line << "\n";
+            }
             else
+            {
                 std::cout << matched_file << ":" << result.match.line << "\n";
+            }
         }
         return 0;
     }
@@ -54,9 +52,43 @@ int main(int argc, char *argv[])
     for (const auto &match : output.matches)
     {
         if (input.show_line_numbers)
+        {
             std::cout << file_path << ":" << match.line_number << ":" << match.line << "\n";
+        }
         else
+        {
             std::cout << file_path << ":" << match.line << "\n";
+        }
     }
     return 0;
+}
+
+int reportError(const char *message) noexcept
+{
+    try
+    {
+        std::cerr << "Error: " << message << "\n";
+    }
+    catch (...)
+    {
+    }
+
+    return 1;
+}
+} // namespace
+
+int main(int argc, char *argv[])
+{
+    try
+    {
+        return run(argc, argv);
+    }
+    catch (const std::exception &e)
+    {
+        return reportError(e.what());
+    }
+    catch (...)
+    {
+        return reportError("unexpected exception");
+    }
 }

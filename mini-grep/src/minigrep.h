@@ -22,12 +22,16 @@ inline bool contains(std::string_view text, std::string_view pattern, bool case_
         for (auto &c : text_lower)
         {
             if (c >= 'A' && c <= 'Z')
+            {
                 c = static_cast<char>(c + ('a' - 'A'));
+            }
         }
         for (auto &c : pattern_lower)
         {
             if (c >= 'A' && c <= 'Z')
+            {
                 c = static_cast<char>(c + ('a' - 'A'));
+            }
         }
         return text_lower.find(pattern_lower) != std::string::npos;
     }
@@ -158,7 +162,7 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
                 const std::string file_name = entry.path().filename().string();
                 std::string suffix(include_pattern);
 
-                if (suffix.size() >= 1 && suffix.front() == '*')
+                if (!suffix.empty() && suffix.front() == '*')
                 {
                     suffix.erase(0, 1);
                 }
