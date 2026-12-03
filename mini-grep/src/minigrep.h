@@ -1,11 +1,11 @@
 #pragma once
 #include <cstddef>
+#include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
-#include <filesystem>
 
 namespace minigrep
 {
@@ -76,8 +76,6 @@ enum class ScanResult
     FoundNULBytes
 };
 
-
-
 inline ScanResult scanForNULBytesInFile(const std::string &file_path)
 {
     std::ifstream file(file_path, std::ios::binary);
@@ -137,13 +135,26 @@ inline SearchResult identifyMatchingLinesInFile(const std::string &file_path,
     }
     return {matching_lines, SearchStatus::Success};
 }
+inline bool fileNameMatchesPattern(std::string_view file_name, std::string_view pattern)
+{
+    std::string suffix(pattern);
+
+    if (!suffix.empty() && suffix.front() == '*')
+    {
+        suffix.erase(0, 1);
+    }
+
+    if (suffix.empty() || file_name.size() < suffix.size())
+    {
+        return false;
+    }
+
+    return file_name.compare(file_name.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
 // Recursive directory search for matching lines in regular text files.
 inline DirectorySearchResult identifyMatchingLinesInDirectory(
-    const std::filesystem::path &directory,
-    std::string_view pattern,
-    bool case_insensitive = false,
-    std::string_view include_pattern = "",
-    std::string_view exclude_pattern = "")
+    const std::filesystem::path &directory, std::string_view pattern, bool case_insensitive = false,
+    std::string_view include_pattern = "", std::string_view exclude_pattern = "")
 {
     std::vector<matchingFileLine> matching_lines;
     SearchStatus status = SearchStatus::Success;
@@ -160,16 +171,7 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
             if (!include_pattern.empty())
             {
                 const std::string file_name = entry.path().filename().string();
-                std::string suffix(include_pattern);
-
-                if (!suffix.empty() && suffix.front() == '*')
-                {
-                    suffix.erase(0, 1);
-                }
-
-                if (suffix.empty() ||
-                    file_name.size() < suffix.size() ||
-                    file_name.compare(file_name.size() - suffix.size(), suffix.size(), suffix) != 0)
+                if (!fileNameMatchesPattern(file_name, include_pattern))
                 {
                     continue;
                 }
@@ -178,16 +180,7 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
             if (!exclude_pattern.empty())
             {
                 const std::string file_name = entry.path().filename().string();
-                std::string suffix(exclude_pattern);
-
-                if (suffix.size() >= 1 && suffix.front() == '*')
-                {
-                    suffix.erase(0, 1);
-                }
-
-                if (!suffix.empty() &&
-                    file_name.size() >= suffix.size() &&
-                    file_name.compare(file_name.size() - suffix.size(), suffix.size(), suffix) == 0)
+                if (fileNameMatchesPattern(file_name, exclude_pattern))
                 {
                     continue;
                 }

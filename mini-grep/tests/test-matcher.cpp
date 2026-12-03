@@ -142,8 +142,8 @@ TEST_CASE("recursive directory search finds nested matches")
 
 TEST_CASE("missing directory search is a file error")
 {
-    const auto output = minigrep::identifyMatchingLinesInDirectory(
-        "..\\filedata\\missing-directory", "cat");
+    const auto output =
+        minigrep::identifyMatchingLinesInDirectory("..\\filedata\\missing-directory", "cat");
     REQUIRE(output.status == minigrep::SearchStatus::FileError);
     REQUIRE(output.matches.empty());
 }
@@ -178,8 +178,7 @@ TEST_CASE("Include pattern filter")
         ignored_file << "another cat\n";
     }
 
-    const auto output =
-        minigrep::identifyMatchingLinesInDirectory(root, "cat", false, "*.txt");
+    const auto output = minigrep::identifyMatchingLinesInDirectory(root, "cat", false, "*.txt");
 
     REQUIRE(output.status == minigrep::SearchStatus::Success);
     REQUIRE(output.matches.size() == 1);
@@ -207,8 +206,7 @@ TEST_CASE("Exclude pattern filter")
         excluded_file << "another cat\n";
     }
 
-    const auto output =
-        minigrep::identifyMatchingLinesInDirectory(root, "cat", false, "", "*.bin");
+    const auto output = minigrep::identifyMatchingLinesInDirectory(root, "cat", false, "", "*.bin");
 
     REQUIRE(output.status == minigrep::SearchStatus::Success);
     REQUIRE(output.matches.size() == 1);
