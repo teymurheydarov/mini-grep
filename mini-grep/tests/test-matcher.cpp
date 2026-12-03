@@ -73,9 +73,10 @@ TEST_CASE("uppercase pattern matches lowercase text")
 // A unit test for identifyMatchingLinesInFile
 TEST_CASE("identifyMatchingLinesInFile returns correct matching lines")
 {
-    std::string test_file = "..\\filedata\\textFile.txt";
-    std::string pattern = "cat";
-    auto output = minigrep::identifyMatchingLinesInFile(test_file, pattern);
+    const std::filesystem::path test_file =
+        std::filesystem::path{".."} / "filedata" / "textFile.txt";
+    const std::string pattern = "cat";
+    const auto output = minigrep::identifyMatchingLinesInFile(test_file.string(), pattern);
 
     REQUIRE(output.status == minigrep::SearchStatus::Success);
     REQUIRE(output.matches.size() == 2);
@@ -87,13 +88,14 @@ TEST_CASE("identifyMatchingLinesInFile returns correct matching lines")
 
 TEST_CASE("file search distinguishes no matches from an open error")
 {
+    const std::filesystem::path file_data = std::filesystem::path{".."} / "filedata";
     const auto no_matches =
-        minigrep::identifyMatchingLinesInFile("..\\filedata\\textFile.txt", "absent");
+        minigrep::identifyMatchingLinesInFile((file_data / "textFile.txt").string(), "absent");
     REQUIRE(no_matches.status == minigrep::SearchStatus::Success);
     REQUIRE(no_matches.matches.empty());
 
-    const auto missing =
-        minigrep::identifyMatchingLinesInFile("..\\filedata\\missing-test-file.txt", "cat");
+    const auto missing = minigrep::identifyMatchingLinesInFile(
+        (file_data / "missing-test-file.txt").string(), "cat");
     REQUIRE(missing.status == minigrep::SearchStatus::FileError);
     REQUIRE(missing.matches.empty());
 }
@@ -142,21 +144,23 @@ TEST_CASE("recursive directory search finds nested matches")
 
 TEST_CASE("missing directory search is a file error")
 {
-    const auto output =
-        minigrep::identifyMatchingLinesInDirectory("..\\filedata\\missing-directory", "cat");
+    const auto output = minigrep::identifyMatchingLinesInDirectory(
+        std::filesystem::path{".."} / "filedata" / "missing-directory", "cat");
     REQUIRE(output.status == minigrep::SearchStatus::FileError);
     REQUIRE(output.matches.empty());
 }
 
 TEST_CASE("Binary file handling")
 {
+    const std::filesystem::path binary_file_path =
+        std::filesystem::path{".."} / "filedata" / "binaryFile.bin";
     // Check that the fixture opens successfully
-    std::ifstream fixture("..\\filedata\\binaryFile.bin", std::ios::binary);
+    std::ifstream fixture(binary_file_path, std::ios::binary);
     REQUIRE(fixture.is_open());
     fixture.close();
     // We treat a file containing a NUL byte as a binary file and do not attempt to match lines
     const auto binary_file =
-        minigrep::identifyMatchingLinesInFile("..\\filedata\\binaryFile.bin", "cat");
+        minigrep::identifyMatchingLinesInFile(binary_file_path.string(), "cat");
     REQUIRE(binary_file.status == minigrep::SearchStatus::BinaryFile);
     REQUIRE(binary_file.matches.empty());
 }
