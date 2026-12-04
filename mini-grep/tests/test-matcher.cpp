@@ -30,6 +30,51 @@ TEST_CASE("empty pattern, non empty line")
 {
     REQUIRE_FALSE(minigrep::contains("this line has content", ""));
 }
+TEST_CASE("empty file")
+{
+    namespace fs = std::filesystem;
+    const fs::path empty_file = fs::temp_directory_path() / "mgp_empty_file_test.txt";
+
+    fs::remove(empty_file);
+
+    {
+        std::ofstream file(empty_file);
+        REQUIRE(file.is_open());
+    }
+
+    const auto output = minigrep::identifyMatchingLinesInFile(empty_file.string(), "pattern");
+
+    REQUIRE(output.status == minigrep::SearchStatus::Success);
+    REQUIRE(output.matches.empty());
+
+    fs::remove(empty_file);
+}
+//
+TEST_CASE("recursive search skips NUL-containing files")
+{
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "mgp_recursive_binary_test";
+
+    fs::remove_all(root);
+    fs::create_directories(root);
+
+    {
+        std::ofstream text(root / "text.txt");
+        text << "cat\n";
+    }
+    {
+        std::ofstream binary(root / "binary.bin", std::ios::binary);
+        binary.write("before\0cat", 10);
+    }
+
+    const auto output = minigrep::identifyMatchingLinesInDirectory(root, "cat");
+
+    REQUIRE(output.status == minigrep::SearchStatus::Success);
+    REQUIRE(output.matches.size() == 1);
+    REQUIRE(output.matches[0].file_path == root / "text.txt");
+
+    fs::remove_all(root);
+}
 // both empty
 TEST_CASE("both empty")
 {
