@@ -85,6 +85,30 @@ TEST_CASE("empty line, non empty pattern")
 {
     REQUIRE_FALSE(minigrep::contains("", "pattern"));
 }
+
+TEST_CASE("matcher handles alignment and repeated characters")
+{
+    SECTION("match follows several unsuccessful alignments")
+    {
+        REQUIRE(minigrep::contains("ababaababacababa", "abac"));
+    }
+
+    SECTION("repeated-character pattern fails until its final alignment")
+    {
+        REQUIRE(minigrep::contains("aaaaaaaaab", "aaaab"));
+    }
+
+    SECTION("repeated-character pattern has no match")
+    {
+        REQUIRE_FALSE(minigrep::contains("aaaaaaaa", "aaaaab"));
+    }
+
+    SECTION("pattern matches a repeated sequence at the end")
+    {
+        REQUIRE(minigrep::contains("baaaaa", "aaaaa"));
+    }
+}
+
 // pattern longer than line
 TEST_CASE("pattern longer than line")
 {
