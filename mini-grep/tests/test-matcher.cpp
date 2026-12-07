@@ -3,6 +3,44 @@
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
 #include <fstream>
+#include <string_view>
+
+namespace
+{
+bool containsNaive(std::string_view text, std::string_view pattern, bool case_insensitive = false)
+{
+    if (pattern.empty() || pattern.size() > text.size())
+    {
+        return false;
+    }
+
+    for (std::size_t alignment = 0; alignment + pattern.size() <= text.size(); ++alignment)
+    {
+        bool matches = true;
+        for (std::size_t index = 0; index < pattern.size(); ++index)
+        {
+            char text_character = text[alignment + index];
+            char pattern_character = pattern[index];
+            if (case_insensitive)
+            {
+                text_character = minigrep::normalizeAscii(text_character);
+                pattern_character = minigrep::normalizeAscii(pattern_character);
+            }
+            if (text_character != pattern_character)
+            {
+                matches = false;
+                break;
+            }
+        }
+        if (matches)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+} // namespace
 
 TEST_CASE("normal match")
 {
@@ -106,6 +144,36 @@ TEST_CASE("matcher handles alignment and repeated characters")
     SECTION("pattern matches a repeated sequence at the end")
     {
         REQUIRE(minigrep::contains("baaaaa", "aaaaa"));
+    }
+}
+
+TEST_CASE("Boyer-Moore-Horspool agrees with naive matching")
+{
+    SECTION("representative case-sensitive inputs")
+    {
+        REQUIRE(minigrep::containsBoyerMooreHorspool("", "") == containsNaive("", ""));
+        REQUIRE(minigrep::containsBoyerMooreHorspool("short", "long pattern") ==
+                containsNaive("short", "long pattern"));
+        REQUIRE(minigrep::containsBoyerMooreHorspool("ababaababacababa", "abac") ==
+                containsNaive("ababaababacababa", "abac"));
+        REQUIRE(minigrep::containsBoyerMooreHorspool("aaaaaaaaab", "aaaab") ==
+                containsNaive("aaaaaaaaab", "aaaab"));
+        REQUIRE(minigrep::containsBoyerMooreHorspool("aaaaaaaa", "aaaaab") ==
+                containsNaive("aaaaaaaa", "aaaaab"));
+        REQUIRE(minigrep::containsBoyerMooreHorspool("prefix needle", "needle") ==
+                containsNaive("prefix needle", "needle"));
+    }
+
+    SECTION("representative case-insensitive inputs")
+    {
+        REQUIRE(minigrep::containsBoyerMooreHorspool("This has a PaTtErN", "pattern", true) ==
+                containsNaive("This has a PaTtErN", "pattern", true));
+        REQUIRE(minigrep::containsBoyerMooreHorspool("AAAAAAAAB", "aaaab", true) ==
+                containsNaive("AAAAAAAAB", "aaaab", true));
+        REQUIRE(minigrep::containsBoyerMooreHorspool("AAAAAAAA", "aaaaab", true) ==
+                containsNaive("AAAAAAAA", "aaaaab", true));
+        REQUIRE(minigrep::containsBoyerMooreHorspool("unchanged", "OTHER", true) ==
+                containsNaive("unchanged", "OTHER", true));
     }
 }
 

@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
@@ -9,33 +10,75 @@
 
 namespace minigrep
 {
-inline bool contains(std::string_view text, std::string_view pattern, bool case_insensitive = false)
+inline char normalizeAscii(char character)
 {
-    if (pattern.empty())
+    if (character >= 'A' && character <= 'Z')
+    {
+        return static_cast<char>(character + ('a' - 'A'));
+    }
+    return character;
+}
+
+inline bool containsBoyerMooreHorspool(std::string_view text, std::string_view pattern,
+                                       bool case_insensitive = false)
+{
+    if (pattern.empty() || pattern.size() > text.size())
     {
         return false;
     }
-    if (case_insensitive)
+
+    std::array<std::size_t, 256> shifts;
+    shifts.fill(pattern.size());
+
+    for (std::size_t index = 0; index + 1 < pattern.size(); ++index)
     {
-        std::string text_lower(text);
-        std::string pattern_lower(pattern);
-        for (auto &c : text_lower)
+        char character = pattern[index];
+        if (case_insensitive)
         {
-            if (c >= 'A' && c <= 'Z')
-            {
-                c = static_cast<char>(c + ('a' - 'A'));
-            }
+            character = normalizeAscii(character);
         }
-        for (auto &c : pattern_lower)
-        {
-            if (c >= 'A' && c <= 'Z')
-            {
-                c = static_cast<char>(c + ('a' - 'A'));
-            }
-        }
-        return text_lower.find(pattern_lower) != std::string::npos;
+        shifts[static_cast<unsigned char>(character)] = pattern.size() - index - 1;
     }
-    return text.find(pattern) != std::string_view::npos;
+
+    std::size_t alignment = 0;
+    while (alignment + pattern.size() <= text.size())
+    {
+        std::size_t pattern_index = pattern.size();
+        while (pattern_index > 0)
+        {
+            char text_character = text[alignment + pattern_index - 1];
+            char pattern_character = pattern[pattern_index - 1];
+            if (case_insensitive)
+            {
+                text_character = normalizeAscii(text_character);
+                pattern_character = normalizeAscii(pattern_character);
+            }
+            if (text_character != pattern_character)
+            {
+                break;
+            }
+            --pattern_index;
+        }
+
+        if (pattern_index == 0)
+        {
+            return true;
+        }
+
+        char character = text[alignment + pattern.size() - 1];
+        if (case_insensitive)
+        {
+            character = normalizeAscii(character);
+        }
+        alignment += shifts[static_cast<unsigned char>(character)];
+    }
+
+    return false;
+}
+
+inline bool contains(std::string_view text, std::string_view pattern, bool case_insensitive = false)
+{
+    return containsBoyerMooreHorspool(text, pattern, case_insensitive);
 }
 
 struct matchingLineWithNumber
