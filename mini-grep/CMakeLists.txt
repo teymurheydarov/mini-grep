@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED True)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_executable(mini-grep src/main.cpp src/cli.cpp)
+add_executable(mini-grep-benchmark benchmarks/benchmark-matcher.cpp)
 add_library(warnings INTERFACE)
 
 if(MSVC)
@@ -14,6 +15,7 @@ else()
     target_compile_options(warnings INTERFACE -Wall -Wextra -Wpedantic)
 endif()
 target_link_libraries(mini-grep PRIVATE warnings)
+target_link_libraries(mini-grep-benchmark PRIVATE warnings)
 
 find_package(Catch2 3 CONFIG REQUIRED)
 add_executable(mini-grep-tests tests/test-smoke.cpp tests/test-matcher.cpp tests/test-cli.cpp src/cli.cpp)
