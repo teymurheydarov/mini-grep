@@ -236,6 +236,40 @@ TEST_CASE("file search distinguishes no matches from an open error")
     REQUIRE(missing.status == minigrep::SearchStatus::FileError);
     REQUIRE(missing.matches.empty());
 }
+
+TEST_CASE("Recursive directory results have deterministic path order")
+{
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "mgp_deterministic_order_test";
+    const fs::path nested = root / "nested";
+    fs::remove_all(root);
+    fs::create_directories(nested);
+
+    {
+        std::ofstream(root / "z.txt") << "z cat\n";
+        std::ofstream(root / "a.txt") << "a cat\n";
+        std::ofstream(nested / "b.txt") << "b cat\n";
+    }
+
+    const auto output = minigrep::identifyMatchingLinesInDirectory(root, "cat");
+
+    REQUIRE(output.status == minigrep::SearchStatus::Success);
+    REQUIRE(output.matches.size() == 3);
+
+    REQUIRE(output.matches[0].file_path == root / "a.txt");
+    REQUIRE(output.matches[0].match.line == "a cat");
+    REQUIRE(output.matches[0].match.line_number == 1);
+
+    REQUIRE(output.matches[1].file_path == root / "nested" / "b.txt");
+    REQUIRE(output.matches[1].match.line == "b cat");
+    REQUIRE(output.matches[1].match.line_number == 1);
+
+    REQUIRE(output.matches[2].file_path == root / "z.txt");
+    REQUIRE(output.matches[2].match.line == "z cat");
+    REQUIRE(output.matches[2].match.line_number == 1);
+
+    fs::remove_all(root);
+}
 TEST_CASE("recursive directory search finds nested matches")
 {
     namespace fs = std::filesystem;
