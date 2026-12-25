@@ -56,7 +56,6 @@ class ThreadPool
             {
                 worker.join();
                 //lock exception_mutex
-                std::lock_guard<std::mutex> lock(exception_mutex_);
             }
         }
 
