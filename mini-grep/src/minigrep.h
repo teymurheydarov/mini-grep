@@ -1,4 +1,8 @@
 #pragma once
+
+#include "thread_pool.h"
+
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <filesystem>
@@ -201,17 +205,17 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
 {
     std::vector<matchingFileLine> matching_lines;
     SearchStatus status = SearchStatus::Success;
-
+    ThreadPool thread_pool(std::thread::hardware_concurrency());
+    std::vector<std::filesystem::path> eligible_file_paths;
     try
     {
         for (const auto &entry : std::filesystem::recursive_directory_iterator(directory))
         {
-            if (!entry.is_regular_file())
+            if(!std::filesystem::is_regular_file(entry.path()))
             {
                 continue;
             }
-
-            if (!include_pattern.empty())
+            if(!include_pattern.empty())
             {
                 const std::string file_name = entry.path().filename().string();
                 if (!fileNameMatchesPattern(file_name, include_pattern))
@@ -219,8 +223,7 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
                     continue;
                 }
             }
-
-            if (!exclude_pattern.empty())
+            if(!exclude_pattern.empty())
             {
                 const std::string file_name = entry.path().filename().string();
                 if (fileNameMatchesPattern(file_name, exclude_pattern))
@@ -228,30 +231,35 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
                     continue;
                 }
             }
-
-            SearchResult result =
-                identifyMatchingLinesInFile(entry.path().string(), pattern, case_insensitive);
-
-            if (result.status == SearchStatus::FileError)
-            {
-                status = SearchStatus::FileError;
-                continue;
-            }
-
-            if (result.status == SearchStatus::BinaryFile)
-            {
-                continue;
-            }
-
-            for (const matchingLineWithNumber &match : result.matches)
-            {
-                matching_lines.push_back({entry.path(), match});
-            }
+            eligible_file_paths.push_back(entry.path());
         }
     }
     catch (const std::filesystem::filesystem_error &)
     {
         status = SearchStatus::FileError;
+    }
+    std::sort(eligible_file_paths.begin(), eligible_file_paths.end());
+    for (const auto &file_path : eligible_file_paths)
+    {
+
+        SearchResult result =
+            identifyMatchingLinesInFile(file_path.string(), pattern, case_insensitive);
+
+        if (result.status == SearchStatus::FileError)
+        {
+            status = SearchStatus::FileError;
+            continue;
+        }
+
+        if (result.status == SearchStatus::BinaryFile)
+        {
+            continue;
+        }
+
+        for (const matchingLineWithNumber &match : result.matches)
+        {
+            matching_lines.push_back({file_path, match});
+        }
     }
 
     return {matching_lines, status};

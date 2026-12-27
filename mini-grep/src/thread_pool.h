@@ -3,12 +3,12 @@
 #include "thread_queue.h"
 
 #include <cstddef>
+#include <exception>
 #include <functional>
 #include <mutex>
 #include <thread>
 #include <utility>
 #include <vector>
-#include <exception>
 
 namespace minigrep
 {
@@ -29,11 +29,10 @@ class ThreadPool
         {
             wait();
         }
-        catch(...)
+        catch (...)
         {
         }
-
-    };
+    }
 
     ThreadPool(const ThreadPool &) = delete;            // Disable copy constructor
     ThreadPool &operator=(const ThreadPool &) = delete; // Disable copy assignment
@@ -45,7 +44,7 @@ class ThreadPool
         return queue_.push(std::move(job));
     }
 
-    inline void wait()
+    void wait()
     {
 
         queue_.close();
@@ -55,7 +54,6 @@ class ThreadPool
             if (worker.joinable())
             {
                 worker.join();
-                //lock exception_mutex
             }
         }
 
@@ -77,6 +75,7 @@ class ThreadPool
     std::vector<std::thread> workers_;
     std::exception_ptr exception_;
     std::mutex exception_mutex_;
+    
     void worker_loop()
     {
         while (const auto job = queue_.pop())
