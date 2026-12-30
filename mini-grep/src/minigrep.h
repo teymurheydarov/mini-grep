@@ -211,11 +211,11 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
     {
         for (const auto &entry : std::filesystem::recursive_directory_iterator(directory))
         {
-            if(!std::filesystem::is_regular_file(entry.path()))
+            if (!std::filesystem::is_regular_file(entry.path()))
             {
                 continue;
             }
-            if(!include_pattern.empty())
+            if (!include_pattern.empty())
             {
                 const std::string file_name = entry.path().filename().string();
                 if (!fileNameMatchesPattern(file_name, include_pattern))
@@ -223,7 +223,7 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
                     continue;
                 }
             }
-            if(!exclude_pattern.empty())
+            if (!exclude_pattern.empty())
             {
                 const std::string file_name = entry.path().filename().string();
                 if (fileNameMatchesPattern(file_name, exclude_pattern))
@@ -239,12 +239,23 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
         status = SearchStatus::FileError;
     }
     std::sort(eligible_file_paths.begin(), eligible_file_paths.end());
-    for (const auto &file_path : eligible_file_paths)
+    std::vector<SearchResult> file_results(eligible_file_paths.size());
+    for (std::size_t index = 0; index < eligible_file_paths.size(); ++index)
     {
-
-        SearchResult result =
-            identifyMatchingLinesInFile(file_path.string(), pattern, case_insensitive);
-
+        if (!thread_pool.submit([&, index] {
+                const auto &file_path = eligible_file_paths[index];
+                file_results[index] =
+                    identifyMatchingLinesInFile(file_path.string(), pattern, case_insensitive);
+            }))
+        {
+            status = SearchStatus::FileError;
+        }
+    }
+    thread_pool.wait();
+    for (std::size_t index = 0; index < file_results.size(); ++index)
+    {
+        const auto &result = file_results[index];
+        const auto &file_path = eligible_file_paths[index];
         if (result.status == SearchStatus::FileError)
         {
             status = SearchStatus::FileError;
@@ -261,7 +272,6 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
             matching_lines.push_back({file_path, match});
         }
     }
-
     return {matching_lines, status};
 }
 

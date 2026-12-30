@@ -13,7 +13,7 @@ template <typename T> class ThreadQueue
     bool push(T value)
     {
         {
-            std::lock_guard<std::mutex> lock(mutex_);
+            std::scoped_lock<std::mutex> lock(mutex_);
             if (closed_)
             {
                 return false;
@@ -40,7 +40,7 @@ template <typename T> class ThreadQueue
     void close()
     {
         {
-            std::lock_guard<std::mutex> lock(mutex_);
+            std::scoped_lock<std::mutex> lock(mutex_);
             closed_ = true;
         }
         cond_var_.notify_all();

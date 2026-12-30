@@ -29,7 +29,7 @@ class ThreadPool
         {
             wait();
         }
-        catch (...)
+        catch (...) // NOLINT(bugprone-empty-catch)
         {
         }
     }
@@ -59,7 +59,7 @@ class ThreadPool
 
         std::exception_ptr exception;
         {
-            std::lock_guard<std::mutex> lock(exception_mutex_);
+            std::scoped_lock<std::mutex> lock(exception_mutex_);
             exception = exception_;
             exception_ = nullptr;
         }
@@ -75,7 +75,7 @@ class ThreadPool
     std::vector<std::thread> workers_;
     std::exception_ptr exception_;
     std::mutex exception_mutex_;
-    
+
     void worker_loop()
     {
         while (const auto job = queue_.pop())
@@ -87,7 +87,7 @@ class ThreadPool
             catch (...)
             {
                 // Handle exceptions thrown by the job, protected with std::mutex
-                std::lock_guard<std::mutex> lock(exception_mutex_);
+                std::scoped_lock<std::mutex> lock(exception_mutex_);
                 if (!exception_)
                 {
                     exception_ = std::current_exception();

@@ -18,7 +18,7 @@ TEST_CASE("ThreadQueue returns items in FIFO order")
     REQUIRE(queue.pop() == std::optional<int>{2});
     REQUIRE(queue.pop() == std::optional<int>{3});
 }
-
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 TEST_CASE("ThreadPool reports a job exception after all jobs finish")
 {
     std::atomic<int> total = 0;
