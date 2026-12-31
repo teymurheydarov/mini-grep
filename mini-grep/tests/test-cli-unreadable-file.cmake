@@ -7,10 +7,11 @@ file(WRITE "${test_root}/good.txt" "a cat\n")
 file(WRITE "${locked_file}" "a hidden cat\n")
 
 # Take away the right to read the file's content (S-1-1-0 is "Everyone").
+# file(CHMOD) cannot undo this on Linux: it reports an unreadable file as missing.
 if(CMAKE_HOST_WIN32)
     execute_process(COMMAND icacls "${locked_file}" /deny "*S-1-1-0:(RD)" OUTPUT_QUIET)
 else()
-    file(CHMOD "${locked_file}" PERMISSIONS OWNER_WRITE)
+    execute_process(COMMAND chmod a-r "${locked_file}")
 endif()
 
 execute_process(
@@ -29,7 +30,7 @@ execute_process(
 if(CMAKE_HOST_WIN32)
     execute_process(COMMAND icacls "${locked_file}" /remove:d "*S-1-1-0" OUTPUT_QUIET)
 else()
-    file(CHMOD "${locked_file}" PERMISSIONS OWNER_READ OWNER_WRITE)
+    execute_process(COMMAND chmod u+r "${locked_file}")
 endif()
 
 if(NOT "${locked_content}" STREQUAL "")
