@@ -123,7 +123,7 @@ enum class ScanResult
     FoundNULBytes
 };
 
-inline ScanResult scanForNULBytesInFile(const std::string &file_path)
+inline ScanResult scanForNULBytesInFile(const std::filesystem::path &file_path)
 {
     std::ifstream file(file_path, std::ios::binary);
     if (!file.is_open())
@@ -145,7 +145,7 @@ inline ScanResult scanForNULBytesInFile(const std::string &file_path)
     return ScanResult::NoNULBytes;
 }
 
-inline SearchResult identifyMatchingLinesInFile(const std::string &file_path,
+inline SearchResult identifyMatchingLinesInFile(const std::filesystem::path &file_path,
                                                 std::string_view pattern,
                                                 bool case_insensitive = false)
 {
@@ -182,9 +182,11 @@ inline SearchResult identifyMatchingLinesInFile(const std::string &file_path,
     }
     return {matching_lines, SearchStatus::Success};
 }
-inline bool fileNameMatchesPattern(std::string_view file_name, std::string_view pattern)
+inline bool fileNameMatchesPattern(const std::filesystem::path &file, std::string_view pattern)
 {
-    std::string suffix(pattern);
+    // Compare as UTF-8: path::string() throws for names outside the Windows code page.
+    const std::string file_name = file.filename().u8string();
+    std::string suffix = std::filesystem::path(pattern).u8string();
 
     if (!suffix.empty() && suffix.front() == '*')
     {
@@ -205,7 +207,6 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
 {
     std::vector<matchingFileLine> matching_lines;
     SearchStatus status = SearchStatus::Success;
-    ThreadPool thread_pool(std::thread::hardware_concurrency());
     std::vector<std::filesystem::path> eligible_file_paths;
     try
     {
@@ -215,21 +216,13 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
             {
                 continue;
             }
-            if (!include_pattern.empty())
+            if (!include_pattern.empty() && !fileNameMatchesPattern(entry.path(), include_pattern))
             {
-                const std::string file_name = entry.path().filename().string();
-                if (!fileNameMatchesPattern(file_name, include_pattern))
-                {
-                    continue;
-                }
+                continue;
             }
-            if (!exclude_pattern.empty())
+            if (!exclude_pattern.empty() && fileNameMatchesPattern(entry.path(), exclude_pattern))
             {
-                const std::string file_name = entry.path().filename().string();
-                if (fileNameMatchesPattern(file_name, exclude_pattern))
-                {
-                    continue;
-                }
+                continue;
             }
             eligible_file_paths.push_back(entry.path());
         }
@@ -240,12 +233,14 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
     }
     std::sort(eligible_file_paths.begin(), eligible_file_paths.end());
     std::vector<SearchResult> file_results(eligible_file_paths.size());
+    // Declared after the data the jobs use, so the workers are joined before it is destroyed.
+    ThreadPool thread_pool(std::thread::hardware_concurrency());
     for (std::size_t index = 0; index < eligible_file_paths.size(); ++index)
     {
         if (!thread_pool.submit([&, index] {
                 const auto &file_path = eligible_file_paths[index];
                 file_results[index] =
-                    identifyMatchingLinesInFile(file_path.string(), pattern, case_insensitive);
+                    identifyMatchingLinesInFile(file_path, pattern, case_insensitive);
             }))
         {
             status = SearchStatus::FileError;

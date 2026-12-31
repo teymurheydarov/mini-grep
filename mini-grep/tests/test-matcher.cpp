@@ -391,3 +391,44 @@ TEST_CASE("Exclude pattern filter")
 
     fs::remove_all(root);
 }
+
+TEST_CASE("recursive search handles non-Latin file names")
+{
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "mgp_non_latin_name_test";
+    // Two Japanese characters, which a Western Windows code page cannot represent
+    const fs::path file_path = root / fs::path(u"\u65e5\u672c.txt");
+
+    fs::remove_all(root);
+    fs::create_directories(root);
+
+    {
+        std::ofstream file(file_path);
+        REQUIRE(file.is_open());
+        file << "a cat\n";
+    }
+
+    std::string_view include_pattern;
+    std::string_view exclude_pattern;
+    SECTION("without a filter")
+    {
+    }
+    SECTION("with an include filter")
+    {
+        include_pattern = "*.txt";
+    }
+    SECTION("with an exclude filter")
+    {
+        exclude_pattern = "*.bin";
+    }
+
+    const auto output = minigrep::identifyMatchingLinesInDirectory(
+        root, "cat", false, include_pattern, exclude_pattern);
+
+    REQUIRE(output.status == minigrep::SearchStatus::Success);
+    REQUIRE(output.matches.size() == 1);
+    REQUIRE(output.matches[0].file_path == file_path);
+    REQUIRE(output.matches[0].match.line == "a cat");
+
+    fs::remove_all(root);
+}

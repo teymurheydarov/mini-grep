@@ -67,5 +67,29 @@ add_test(
             "-DTEST_TEXT_FILE=${CMAKE_CURRENT_SOURCE_DIR}/filedata/textFile.txt"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test-cli-recursive-directory-success.cmake"
 )
+add_test(
+    NAME cli_unreadable_file
+    COMMAND "${CMAKE_COMMAND}" "-DMINI_GREP_EXECUTABLE=$<TARGET_FILE:mini-grep>"
+            "-DTEST_WORK_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}/cli-test-data"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test-cli-unreadable-file.cmake"
+)
+add_test(
+    NAME cli_non_latin_file_name
+    COMMAND "${CMAKE_COMMAND}" "-DMINI_GREP_EXECUTABLE=$<TARGET_FILE:mini-grep>"
+            "-DTEST_WORK_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}/cli-test-data"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test-cli-non-latin-file-name.cmake"
+)
+add_test(
+    NAME cli_no_match
+    COMMAND "${CMAKE_COMMAND}" "-DMINI_GREP_EXECUTABLE=$<TARGET_FILE:mini-grep>"
+            "-DTEST_FILE=${CMAKE_CURRENT_SOURCE_DIR}/filedata/textFile.txt"
+            "-DTEST_DIRECTORY=${CMAKE_CURRENT_SOURCE_DIR}/filedata"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test-cli-no-match.cmake"
+)
+add_test(
+    NAME cli_help
+    COMMAND "${CMAKE_COMMAND}" "-DMINI_GREP_EXECUTABLE=$<TARGET_FILE:mini-grep>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test-cli-help.cmake"
+)
 include(Catch)
 catch_discover_tests(mini-grep-tests)

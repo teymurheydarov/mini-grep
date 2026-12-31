@@ -65,6 +65,11 @@ UserInput userInputParser(const std::vector<std::string> &args)
         throw std::invalid_argument("No arguments provided");
     }
     index = parseOptions(args, index, input);
+    if (index < args.size() && args[index] == "--help")
+    {
+        input.show_help = true;
+        return input;
+    }
     // unknown flags parser
     for (const auto &arg : args)
     {
