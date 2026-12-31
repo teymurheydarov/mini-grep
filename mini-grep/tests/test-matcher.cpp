@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
 #include <fstream>
+#include <string>
 #include <string_view>
 
 namespace
@@ -270,6 +271,47 @@ TEST_CASE("Recursive directory results have deterministic path order")
 
     fs::remove_all(root);
 }
+
+TEST_CASE("Recursive directory results do not depend on the worker count")
+{
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "mgp_worker_count_test";
+    fs::remove_all(root);
+    fs::create_directories(root);
+
+    // The files get smaller in path order, so later files tend to be finished first.
+    constexpr std::size_t file_count = 20;
+    for (std::size_t index = 0; index < file_count; ++index)
+    {
+        std::ofstream file(root / ("file" + std::to_string(10 + index) + ".txt"));
+        for (std::size_t line = 0; line < (file_count - index) * 200; ++line)
+        {
+            file << "filler\n";
+        }
+        file << "cat " << index << "\n";
+    }
+
+    const auto one_worker =
+        minigrep::identifyMatchingLinesInDirectory(root, "cat", false, "", "", 1);
+    const auto eight_workers =
+        minigrep::identifyMatchingLinesInDirectory(root, "cat", false, "", "", 8);
+
+    REQUIRE(one_worker.status == minigrep::SearchStatus::Success);
+    REQUIRE(eight_workers.status == minigrep::SearchStatus::Success);
+    REQUIRE(one_worker.matches.size() == file_count);
+    REQUIRE(eight_workers.matches.size() == file_count);
+    for (std::size_t index = 0; index < file_count; ++index)
+    {
+        REQUIRE(one_worker.matches[index].match.line == "cat " + std::to_string(index));
+        REQUIRE(eight_workers.matches[index].file_path == one_worker.matches[index].file_path);
+        REQUIRE(eight_workers.matches[index].match.line == one_worker.matches[index].match.line);
+        REQUIRE(eight_workers.matches[index].match.line_number ==
+                one_worker.matches[index].match.line_number);
+    }
+
+    fs::remove_all(root);
+}
+
 TEST_CASE("recursive directory search finds nested matches")
 {
     namespace fs = std::filesystem;

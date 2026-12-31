@@ -18,8 +18,7 @@ mini-grep [options] [--] pattern path
 ```
 
 The optional `--` marks the end of options, allowing positional arguments
-that begin with a dash. Recursive search remains a future milestone; `-r`
-currently reports that it is unsupported.
+that begin with a dash.
 
 ## Consequences
 

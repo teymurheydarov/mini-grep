@@ -203,7 +203,8 @@ inline bool fileNameMatchesPattern(const std::filesystem::path &file, std::strin
 // Recursive directory search for matching lines in regular text files.
 inline DirectorySearchResult identifyMatchingLinesInDirectory(
     const std::filesystem::path &directory, std::string_view pattern, bool case_insensitive = false,
-    std::string_view include_pattern = "", std::string_view exclude_pattern = "")
+    std::string_view include_pattern = "", std::string_view exclude_pattern = "",
+    std::size_t worker_count = std::thread::hardware_concurrency())
 {
     std::vector<matchingFileLine> matching_lines;
     SearchStatus status = SearchStatus::Success;
@@ -234,7 +235,7 @@ inline DirectorySearchResult identifyMatchingLinesInDirectory(
     std::sort(eligible_file_paths.begin(), eligible_file_paths.end());
     std::vector<SearchResult> file_results(eligible_file_paths.size());
     // Declared after the data the jobs use, so the workers are joined before it is destroyed.
-    ThreadPool thread_pool(std::thread::hardware_concurrency());
+    ThreadPool thread_pool(worker_count);
     for (std::size_t index = 0; index < eligible_file_paths.size(); ++index)
     {
         if (!thread_pool.submit([&, index] {
