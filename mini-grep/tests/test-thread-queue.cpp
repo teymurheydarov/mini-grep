@@ -4,8 +4,8 @@
 #include <atomic>
 #include <catch2/catch_test_macros.hpp>
 #include <optional>
-#include <thread>
 #include <stdexcept>
+#include <thread>
 
 TEST_CASE("ThreadQueue returns items in FIFO order")
 {
